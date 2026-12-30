@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="robots" content="noindex, nofollow" />
     <title>思想道德与法治 · 带记忆刷题本</title>
-    <link rel="stylesheet" href="styles.css?v=20261230-1" />
+    <link rel="stylesheet" href="styles.css?v=20261230-2" />
   </head>
   <body>
     <!-- 数字键盘访问锁 -->
@@ -851,6 +851,16 @@
 
           <div class="setting-row">
             <div>
+              <div class="setting-title">答对后自动 2 秒切下一题</div>
+              <div class="setting-desc">回答正确时自动倒计时 2 秒切换下一题；答错停留看解析，点笔记或展开详情会自动取消</div>
+            </div>
+            <input type="checkbox" id="setting-auto-next-correct" checked />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="setting-row">
+            <div>
               <div class="setting-title">打乱选项顺序（防背选项位置）</div>
               <div class="setting-desc">开启后刷题页与 Anki 闪卡将随机重排单/多选选项字母位置（判断题固定对/错顺序）</div>
             </div>
@@ -1087,7 +1097,7 @@
 
     <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-    <script src="data/questions.js?v=20261230-1"></script>
-    <script src="app.js?v=20261230-1"></script>
+    <script src="data/questions.js?v=20261230-2"></script>
+    <script src="app.js?v=20261230-2"></script>
   </body>
 </html>

@@ -179,6 +179,7 @@
       order: "seq", // 'seq' | 'random'
       shuffleOptions: false,
       autoSubmitSingle: true,
+      autoNextOnCorrect: true,
       wrongRemovePolicy: "1", // '1' | '2' | 'manual'
       theme: "light",
       ankiDeck: "activeWrong", // 'activeWrong' | 'everWrong' | 'discuss' | 'short' | 'all'
@@ -212,6 +213,10 @@
   let submittedThisTurn = false;
   let selfTestRevealed = false;
   let lastTurnResult = null;
+  let autoNextTimer = null;
+  let autoNextTickTimer = null;
+  let autoNextTargetQid = null;
+  let autoNextRemainSec = 0;
   let mobileDetailOpen = false;
   let randomSeedCache = [];
   let reviewCursor = null; // null=正常刷题态；数字=正在回看 state.recentLog[reviewCursor]
@@ -1117,7 +1122,96 @@
     }
   }
 
+  function updateAutoNextButtonLabels() {
+    if (!autoNextTimer || autoNextRemainSec <= 0) return;
+    const nextBtn = $("#btn-next-question");
+    if (nextBtn) {
+      nextBtn.textContent = `${autoNextRemainSec}秒后下一题（Enter / →）`;
+    }
+    const mobilePrimary = $("#btn-mobile-primary");
+    if (mobilePrimary && !mobilePrimary.hidden) {
+      mobilePrimary.textContent = `下一题 (${autoNextRemainSec}s) →`;
+    }
+  }
+
+  function clearAutoNextTimer(restoreLabels = false) {
+    const hadTimer = Boolean(autoNextTimer || autoNextTickTimer);
+    if (autoNextTimer) {
+      clearTimeout(autoNextTimer);
+      autoNextTimer = null;
+    }
+    if (autoNextTickTimer) {
+      clearInterval(autoNextTickTimer);
+      autoNextTickTimer = null;
+    }
+    autoNextTargetQid = null;
+    autoNextRemainSec = 0;
+    if (restoreLabels && hadTimer && activeView === "practice" && submittedThisTurn && reviewCursor === null) {
+      const nextBtn = $("#btn-next-question");
+      if (nextBtn) {
+        if (singlePracticeMode) {
+          nextBtn.textContent = "返回继续刷未做题（Enter / →）";
+        } else if (state.settings.mode === "unseen") {
+          const remainingAfter = queue.filter((id) => {
+            if (id === currentQid) return false;
+            const r = getRecord(id);
+            return !r || r.attempts === 0;
+          }).length;
+          nextBtn.textContent =
+            remainingAfter > 0
+              ? `下一题 · 剩 ${remainingAfter} 未刷（Enter / →）`
+              : "完成本轮（Enter / →）";
+        } else {
+          nextBtn.textContent = "下一题（Enter / →）";
+        }
+      }
+      const mobilePrimary = $("#btn-mobile-primary");
+      if (mobilePrimary && !mobilePrimary.hidden) {
+        mobilePrimary.textContent = singlePracticeMode ? "继续刷题 →" : "下一题 →";
+      }
+    }
+  }
+
+  function scheduleAutoNext(expectedQid) {
+    clearAutoNextTimer(false);
+    if (
+      state.settings.autoNextOnCorrect === false ||
+      activeView !== "practice" ||
+      reviewCursor !== null ||
+      singlePracticeMode ||
+      !expectedQid
+    ) {
+      return;
+    }
+    autoNextTargetQid = expectedQid;
+    autoNextRemainSec = 2;
+    updateAutoNextButtonLabels();
+    autoNextTickTimer = setInterval(() => {
+      autoNextRemainSec -= 1;
+      if (autoNextRemainSec > 0) {
+        updateAutoNextButtonLabels();
+      } else if (autoNextTickTimer) {
+        clearInterval(autoNextTickTimer);
+        autoNextTickTimer = null;
+      }
+    }, 1000);
+    autoNextTimer = setTimeout(() => {
+      const target = autoNextTargetQid;
+      clearAutoNextTimer(false);
+      if (
+        activeView === "practice" &&
+        submittedThisTurn &&
+        reviewCursor === null &&
+        !singlePracticeMode &&
+        currentQid === target
+      ) {
+        advanceToNextQuestion();
+      }
+    }, 2000);
+  }
+
   function goToPrevQuestion() {
+    clearAutoNextTimer(false);
     if (state.recentLog.length === 0) {
       showToast("暂无可回看的上一题记录");
       return;
@@ -2013,6 +2107,11 @@
     saveState();
     updateHeaderAndBanner();
     renderPractice();
+    if (correct) {
+      scheduleAutoNext(q.id);
+    } else {
+      clearAutoNextTimer(false);
+    }
   }
 
   function submitCurrentAnswer() {
@@ -2097,6 +2196,7 @@
   }
 
   function advanceToNextQuestion() {
+    clearAutoNextTimer(false);
     if (!currentQid) return;
     const prevQid = currentQid;
     mobileDetailOpen = false;
@@ -2148,6 +2248,7 @@
     typeFilter = state.settings.typeFilter,
     unitFilter = state.settings.unitFilter || "all"
   ) {
+    clearAutoNextTimer(false);
     reviewCursor = null;
     singlePracticeMode = false;
     state.settings.mode = mode;
@@ -2166,6 +2267,7 @@
   }
 
   function jumpToQuestion(qid) {
+    clearAutoNextTimer(false);
     if (!QUESTION_MAP.has(qid)) return;
     reviewCursor = null;
     singlePracticeMode = true;
@@ -4226,6 +4328,7 @@
   }
 
   function switchView(viewName) {
+    if (viewName !== "practice") clearAutoNextTimer(false);
     activeView = viewName;
     $$(".nav-tab[data-view]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.view === viewName);
@@ -4379,6 +4482,7 @@
     });
 
     $("#practice-unit-filter").addEventListener("change", (e) => {
+      clearAutoNextTimer(false);
       reviewCursor = null;
       singlePracticeMode = false;
       state.settings.unitFilter = e.target.value;
@@ -4394,6 +4498,7 @@
     });
 
     $("#practice-type-filter").addEventListener("change", (e) => {
+      clearAutoNextTimer(false);
       reviewCursor = null;
       singlePracticeMode = false;
       state.settings.typeFilter = e.target.value;
@@ -4409,6 +4514,7 @@
     });
 
     $("#practice-order").addEventListener("change", (e) => {
+      clearAutoNextTimer(false);
       reviewCursor = null;
       singlePracticeMode = false;
       state.settings.order = e.target.value;
@@ -4494,6 +4600,7 @@
     const mobileToggleDetailBtn = $("#btn-mobile-toggle-detail");
     if (mobileToggleDetailBtn) {
       mobileToggleDetailBtn.addEventListener("click", () => {
+        clearAutoNextTimer(true);
         mobileDetailOpen = !mobileDetailOpen;
         const card = $("#question-card");
         if (card) card.classList.toggle("is-mobile-detail-open", mobileDetailOpen);
@@ -4541,6 +4648,7 @@
     });
 
     $("#btn-toggle-wrongbook").addEventListener("click", () => {
+      clearAutoNextTimer(true);
       const targetQid = getActivePracticeQid();
       if (!targetQid) return;
       const rec = ensureRecord(targetQid);
@@ -4557,7 +4665,11 @@
       showToast(rec.inWrongBook ? "已加入错题本" : "已标为掌握并移出错题本");
     });
 
+    $("#q-note-input").addEventListener("focus", () => {
+      clearAutoNextTimer(true);
+    });
     $("#q-note-input").addEventListener("input", (e) => {
+      clearAutoNextTimer(true);
       const targetQid = getActivePracticeQid();
       if (!targetQid) return;
       const rec = ensureRecord(targetQid);
@@ -4808,6 +4920,7 @@
     const searchModal = $("#search-modal");
 
     function openSearchModal() {
+      clearAutoNextTimer(true);
       modal.hidden = true;
       shortcutModal.hidden = true;
       wbImportModal.hidden = true;
@@ -4838,10 +4951,13 @@
     });
 
     $("#btn-open-data-modal").addEventListener("click", () => {
+      clearAutoNextTimer(true);
       shortcutModal.hidden = true;
       searchModal.hidden = true;
       wbImportModal.hidden = true;
       $("#setting-auto-submit").checked = Boolean(state.settings.autoSubmitSingle);
+      const autoNextEl = $("#setting-auto-next-correct");
+      if (autoNextEl) autoNextEl.checked = state.settings.autoNextOnCorrect !== false;
       $("#setting-shuffle-options").checked = Boolean(state.settings.shuffleOptions);
       modal.hidden = false;
     });
@@ -4853,6 +4969,7 @@
     });
 
     $("#btn-open-shortcut-modal").addEventListener("click", () => {
+      clearAutoNextTimer(true);
       modal.hidden = true;
       searchModal.hidden = true;
       wbImportModal.hidden = true;
@@ -4870,6 +4987,15 @@
       saveState();
       renderPractice();
     });
+
+    const autoNextSettingEl = $("#setting-auto-next-correct");
+    if (autoNextSettingEl) {
+      autoNextSettingEl.addEventListener("change", (e) => {
+        state.settings.autoNextOnCorrect = e.target.checked;
+        if (!e.target.checked) clearAutoNextTimer(true);
+        saveState();
+      });
+    }
 
     $("#setting-shuffle-options").addEventListener("change", (e) => {
       state.settings.shuffleOptions = e.target.checked;
@@ -5265,6 +5391,7 @@
   let pinBusy = false;
   let syncCfg = loadSyncCfg();
   let syncStateLabel = "idle"; // 'idle' | 'syncing' | 'synced' | 'error'
+  let syncLastError = "";
   let syncPushTimer = null;
   let syncDirty = false;
   let syncInFlight = false;
@@ -5531,9 +5658,18 @@
       }
     }
 
+    if (status === "error" && message) {
+      syncLastError = message;
+    } else if (status === "synced" || status === "idle") {
+      syncLastError = "";
+    }
+
     if (txt) {
+      txt.classList.toggle("is-error", status === "error");
       if (message) {
         txt.textContent = message;
+      } else if (status === "error" && syncLastError) {
+        txt.textContent = syncLastError;
       } else if (!hasToken) {
         txt.textContent = "当前使用浏览器本地记忆（配置 Token 后可跨设备云端同步）。";
       } else if (syncCfg.lastSyncAt > 0) {
@@ -5719,23 +5855,70 @@
     )}/contents/${encodedPath}`;
   }
 
-  function ghHeaders() {
-    return {
+  function sanitizeToken(raw) {
+    return String(raw || "").replace(/\s+/g, "");
+  }
+
+  function isValidTokenChars(tok) {
+    return /^[\x21-\x7e]+$/.test(tok);
+  }
+
+  function ghHeaders(withJsonBody = false) {
+    const h = {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${syncCfg.token}`,
-      "Content-Type": "application/json",
     };
+    if (withJsonBody) {
+      h["Content-Type"] = "application/json";
+    }
+    return h;
+  }
+
+  async function parseGhError(res) {
+    let apiMsg = "";
+    try {
+      const txt = await res.text();
+      if (txt) {
+        try {
+          const j = JSON.parse(txt);
+          apiMsg = j && j.message ? String(j.message) : txt.slice(0, 120);
+        } catch {
+          apiMsg = txt.slice(0, 120);
+        }
+      }
+    } catch {
+      // ignore body read error
+    }
+    if (res.status === 401) {
+      return `HTTP 401：Token 无效或复制不完整，请重新复制完整的 github_pat_...${apiMsg ? `（${apiMsg}）` : ""}`;
+    }
+    if (res.status === 403) {
+      return `HTTP 403：Token 权限不足，请在 GitHub 确认勾选该仓库的 Contents: Read and write${apiMsg ? `（${apiMsg}）` : ""}`;
+    }
+    if (res.status === 404) {
+      return `HTTP 404：找不到仓库或分支，或该 Fine-grained Token 未授权访问 ${syncCfg.owner}/${syncCfg.repo}${apiMsg ? `（${apiMsg}）` : ""}`;
+    }
+    return `HTTP ${res.status}${apiMsg ? `：${apiMsg}` : ""}`;
+  }
+
+  function formatSyncCatchError(err) {
+    if (err && typeof err.status === "number") return err.message;
+    if (err && err.name === "TypeError") {
+      return `网络请求失败（${err.message || "无法连接 api.github.com"}），请检查网络/代理或浏览器拦截插件`;
+    }
+    return err?.message || "网络或 Token 权限错误";
   }
 
   async function fetchRemoteProgress() {
     const url = `${buildContentsUrl()}?ref=${encodeURIComponent(syncCfg.branch || "main")}&_t=${Date.now()}`;
-    const res = await fetch(url, { headers: ghHeaders(), cache: "no-store" });
+    const res = await fetch(url, { headers: ghHeaders(false), cache: "no-store" });
     if (res.status === 404) {
       return { exists: false, sha: "", data: null };
     }
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 120) : ""}`);
+      const err = new Error(await parseGhError(res));
+      err.status = res.status;
+      throw err;
     }
     const json = await res.json();
     const rawText = base64ToUtf8(json.content || "");
@@ -5764,11 +5947,11 @@
 
     const res = await fetch(buildContentsUrl(), {
       method: "PUT",
-      headers: ghHeaders(),
+      headers: ghHeaders(true),
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      const err = new Error(`HTTP ${res.status}`);
+      const err = new Error(await parseGhError(res));
       err.status = res.status;
       throw err;
     }
@@ -5820,8 +6003,9 @@
       return true;
     } catch (err) {
       console.error("[cloud pull failed]", err);
-      updateSyncStatusUI("error", `同步失败：${err?.message || "网络或 Token 权限错误"}`);
-      if (!quiet) showToast("云端同步失败：" + (err?.message || "请检查 Token 权限"));
+      const reason = formatSyncCatchError(err);
+      updateSyncStatusUI("error", `同步失败：${reason}`);
+      if (!quiet) showToast("云端同步失败：" + reason);
       return false;
     } finally {
       syncInFlight = false;
@@ -5866,8 +6050,9 @@
         }
       }
       console.error("[cloud push failed]", err);
-      updateSyncStatusUI("error", `同步失败：${err?.message || "网络或 Token 权限错误"}`);
-      if (!quiet) showToast("云端同步失败：" + (err?.message || "请检查 Token 权限"));
+      const reason = formatSyncCatchError(err);
+      updateSyncStatusUI("error", `同步失败：${reason}`);
+      if (!quiet) showToast("云端同步失败：" + reason);
       return false;
     } finally {
       syncInFlight = false;
@@ -5908,10 +6093,13 @@
     const syncStatusBtn = $("#btn-sync-status");
     if (syncStatusBtn) {
       syncStatusBtn.addEventListener("click", () => {
+        clearAutoNextTimer(true);
         $("#shortcut-modal").hidden = true;
         $("#search-modal").hidden = true;
         $("#wb-import-modal").hidden = true;
         $("#setting-auto-submit").checked = Boolean(state.settings.autoSubmitSingle);
+        const autoNextEl = $("#setting-auto-next-correct");
+        if (autoNextEl) autoNextEl.checked = state.settings.autoNextOnCorrect !== false;
         $("#setting-shuffle-options").checked = Boolean(state.settings.shuffleOptions);
         populateSyncModalFields();
         $("#data-modal").hidden = false;
@@ -5934,7 +6122,11 @@
           return;
         }
         const pathVal = String($("#sync-path-input").value || "").trim().replace(/^\/+/, "") || "progress.json";
-        const tokenVal = String($("#sync-token-input").value || "").trim();
+        const tokenVal = sanitizeToken($("#sync-token-input").value);
+        if (tokenVal && !isValidTokenChars(tokenVal)) {
+          updateSyncStatusUI("error", "Token 含非 ASCII 字符或异常符号，请重新复制纯英文数字的 github_pat_...");
+          return;
+        }
         const autoVal = Boolean($("#sync-auto-toggle").checked);
         syncCfg = {
           ...syncCfg,
@@ -5951,6 +6143,7 @@
           showToast("已保存设置（未填写 Token，仅本地记忆）");
           return;
         }
+        $("#sync-token-input").value = tokenVal;
         await pullAndMergeFromCloud(false);
       });
     }
@@ -5959,9 +6152,13 @@
     if (pullBtn) {
       pullBtn.addEventListener("click", async () => {
         const parsedRepo = parseRepoInput($("#sync-repo-input").value);
-        const tokenVal = String($("#sync-token-input").value || "").trim();
+        const tokenVal = sanitizeToken($("#sync-token-input").value);
         if (!parsedRepo || !tokenVal) {
           updateSyncStatusUI("error", "请先填写仓库地址和 Fine-grained Token。");
+          return;
+        }
+        if (!isValidTokenChars(tokenVal)) {
+          updateSyncStatusUI("error", "Token 含非 ASCII 字符或异常符号，请重新复制纯英文数字的 github_pat_...");
           return;
         }
         syncCfg.owner = parsedRepo.owner;
@@ -5970,6 +6167,7 @@
         syncCfg.token = tokenVal;
         syncCfg.lastSha = "";
         saveSyncCfg();
+        $("#sync-token-input").value = tokenVal;
         await pullAndMergeFromCloud(false);
       });
     }

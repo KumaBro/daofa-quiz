@@ -2603,6 +2603,11 @@ mark.hl {
   line-height: 1.45;
 }
 
+.sync-status-text.is-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
 @media (max-width: 520px) {
   .sync-form-grid {
     grid-template-columns: 1fr;
