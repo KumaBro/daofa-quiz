@@ -1,0 +1,8 @@
+sources/
+*.docx
+*.pdf
+*.zip
+*.tsv
+*.apkg
+.DS_Store
+__pycache__/
