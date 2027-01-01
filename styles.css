@@ -3117,15 +3117,6 @@ mark.hl {
     padding: 14px;
   }
 
-  .auto-next-popup {
-    left: 10px;
-    right: 10px;
-    bottom: calc(116px + env(safe-area-inset-bottom));
-    transform: none;
-    min-width: 0;
-    max-width: none;
-  }
-
   /* Toast 避开底部固定操作栏 */
   .toast-container {
     bottom: calc(92px + env(safe-area-inset-bottom));
@@ -3517,6 +3508,33 @@ mark.hl {
 }
 
 @media (max-width: 720px) {
+  .auto-next-popup {
+    left: 10px;
+    right: 10px;
+    bottom: calc(116px + env(safe-area-inset-bottom));
+    transform: none;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .auto-next-popup-main {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 11px;
+  }
+
+  .auto-next-popup-info {
+    flex: 1 1 auto;
+  }
+
+  .auto-next-text {
+    font-size: 0.84rem;
+  }
+
+  .auto-next-popup-actions {
+    margin-left: auto;
+  }
+
   @keyframes auto-next-pop-in {
     from {
       opacity: 0;
