@@ -180,6 +180,7 @@
       shuffleOptions: false,
       autoSubmitSingle: true,
       autoNextOnCorrect: true,
+      autoNextDelaySec: 2,
       wrongRemovePolicy: "1", // '1' | '2' | 'manual'
       theme: "light",
       ankiDeck: "activeWrong", // 'activeWrong' | 'everWrong' | 'discuss' | 'short' | 'all'
@@ -216,7 +217,39 @@
   let autoNextTimer = null;
   let autoNextTickTimer = null;
   let autoNextTargetQid = null;
-  let autoNextRemainSec = 0;
+  let autoNextDeadline = 0;
+
+  function getAutoNextDelaySec() {
+    const raw = Number(state.settings.autoNextDelaySec);
+    if (!Number.isFinite(raw)) return 2;
+    return Math.min(10, Math.max(0.5, Math.round(raw * 2) / 2));
+  }
+
+  function updateAutoNextSettingUI() {
+    const enabled = state.settings.autoNextOnCorrect !== false;
+    const delaySec = getAutoNextDelaySec();
+    const chk = $("#setting-auto-next-correct");
+    if (chk) chk.checked = enabled;
+    const inp = $("#setting-auto-next-delay");
+    if (inp && document.activeElement !== inp) {
+      inp.value = String(delaySec);
+    }
+    const row = $("#auto-next-delay-row");
+    if (row) row.classList.toggle("is-disabled", !enabled);
+    const desc = $("#setting-auto-next-desc");
+    if (desc) {
+      const lbl = Number.isInteger(delaySec) ? String(delaySec) : delaySec.toFixed(1);
+      desc.textContent = `回答正确时弹出倒计时浮窗，${lbl} 秒后自动切换下一题；答错停留看解析。`;
+    }
+    $$(".preset-chip[data-auto-delay]").forEach((btn) => {
+      btn.classList.toggle("is-active", Number(btn.dataset.autoDelay) === delaySec);
+    });
+  }
+
+  function syncBodyModalLock() {
+    const anyOpen = Boolean(document.querySelector(".modal-backdrop:not([hidden])"));
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
   let mobileDetailOpen = false;
   let randomSeedCache = [];
   let reviewCursor = null; // null=正常刷题态；数字=正在回看 state.recentLog[reviewCursor]
@@ -1123,14 +1156,20 @@
   }
 
   function updateAutoNextButtonLabels() {
-    if (!autoNextTimer || autoNextRemainSec <= 0) return;
+    if (!autoNextTimer || !autoNextDeadline) return;
+    const remainMs = Math.max(0, autoNextDeadline - Date.now());
+    const remainSec = Math.ceil(remainMs / 1000);
+    const cdEl = $("#auto-next-countdown");
+    if (cdEl) {
+      cdEl.textContent = `${(remainMs / 1000).toFixed(1)}s`;
+    }
     const nextBtn = $("#btn-next-question");
-    if (nextBtn) {
-      nextBtn.textContent = `${autoNextRemainSec}秒后下一题（Enter / →）`;
+    if (nextBtn && remainSec > 0) {
+      nextBtn.textContent = `${remainSec}秒后下一题（Enter / →）`;
     }
     const mobilePrimary = $("#btn-mobile-primary");
-    if (mobilePrimary && !mobilePrimary.hidden) {
-      mobilePrimary.textContent = `下一题 (${autoNextRemainSec}s) →`;
+    if (mobilePrimary && !mobilePrimary.hidden && remainSec > 0) {
+      mobilePrimary.textContent = `下一题 (${remainSec}s) →`;
     }
   }
 
@@ -1145,7 +1184,14 @@
       autoNextTickTimer = null;
     }
     autoNextTargetQid = null;
-    autoNextRemainSec = 0;
+    autoNextDeadline = 0;
+    const popup = $("#auto-next-popup");
+    if (popup) popup.hidden = true;
+    const barFill = $("#auto-next-bar-fill");
+    if (barFill) {
+      barFill.style.transition = "none";
+      barFill.style.transform = "scaleX(1)";
+    }
     if (restoreLabels && hadTimer && activeView === "practice" && submittedThisTurn && reviewCursor === null) {
       const nextBtn = $("#btn-next-question");
       if (nextBtn) {
@@ -1183,18 +1229,32 @@
     ) {
       return;
     }
+    const delaySec = getAutoNextDelaySec();
+    const delayMs = Math.round(delaySec * 1000);
     autoNextTargetQid = expectedQid;
-    autoNextRemainSec = 2;
+    autoNextDeadline = Date.now() + delayMs;
+    const popup = $("#auto-next-popup");
+    const barFill = $("#auto-next-bar-fill");
+    if (popup) popup.hidden = false;
+    if (barFill) {
+      barFill.style.transition = "none";
+      barFill.style.transform = "scaleX(1)";
+      // Force reflow before starting linear shrink
+      void barFill.offsetWidth;
+      barFill.style.transition = `transform ${delayMs}ms linear`;
+      barFill.style.transform = "scaleX(0)";
+    }
     updateAutoNextButtonLabels();
     autoNextTickTimer = setInterval(() => {
-      autoNextRemainSec -= 1;
-      if (autoNextRemainSec > 0) {
+      if (Date.now() >= autoNextDeadline) {
+        if (autoNextTickTimer) {
+          clearInterval(autoNextTickTimer);
+          autoNextTickTimer = null;
+        }
+      } else {
         updateAutoNextButtonLabels();
-      } else if (autoNextTickTimer) {
-        clearInterval(autoNextTickTimer);
-        autoNextTickTimer = null;
       }
-    }, 1000);
+    }, 100);
     autoNextTimer = setTimeout(() => {
       const target = autoNextTargetQid;
       clearAutoNextTimer(false);
@@ -1207,7 +1267,7 @@
       ) {
         advanceToNextQuestion();
       }
-    }, 2000);
+    }, delayMs);
   }
 
   function goToPrevQuestion() {
@@ -3616,6 +3676,7 @@
 
       card.querySelector("[data-sr-go]").addEventListener("click", () => {
         $("#search-modal").hidden = true;
+        syncBodyModalLock();
         jumpToQuestion(q.id);
       });
 
@@ -4710,12 +4771,17 @@
       searchModal.hidden = true;
       renderWbImportModal();
       wbImportModal.hidden = false;
+      syncBodyModalLock();
     });
     $("#btn-close-wb-import").addEventListener("click", () => {
       wbImportModal.hidden = true;
+      syncBodyModalLock();
     });
     wbImportModal.addEventListener("click", (e) => {
-      if (e.target === wbImportModal) wbImportModal.hidden = true;
+      if (e.target === wbImportModal) {
+        wbImportModal.hidden = true;
+        syncBodyModalLock();
+      }
     });
     $("#btn-wb-imp-all").addEventListener("click", () => {
       document.querySelectorAll("[data-wb-imp-sess]").forEach((cb) => {
@@ -4746,6 +4812,7 @@
         (cb) => cb.dataset.wbImpSess
       );
       wbImportModal.hidden = true;
+      syncBodyModalLock();
       importWrongFromSessions(ids, false);
     });
     $("#btn-wb-imp-replace").addEventListener("click", () => {
@@ -4760,6 +4827,7 @@
         return;
       }
       wbImportModal.hidden = true;
+      syncBodyModalLock();
       importWrongFromSessions(ids, true);
     });
     $("#input-wb-import-json").addEventListener("change", (e) => {
@@ -4925,6 +4993,7 @@
       shortcutModal.hidden = true;
       wbImportModal.hidden = true;
       searchModal.hidden = false;
+      syncBodyModalLock();
       renderGlobalSearch();
       const input = $("#global-search-input");
       setTimeout(() => {
@@ -4936,9 +5005,13 @@
     $("#btn-open-search-modal").addEventListener("click", openSearchModal);
     $("#btn-close-search-modal").addEventListener("click", () => {
       searchModal.hidden = true;
+      syncBodyModalLock();
     });
     searchModal.addEventListener("click", (e) => {
-      if (e.target === searchModal) searchModal.hidden = true;
+      if (e.target === searchModal) {
+        searchModal.hidden = true;
+        syncBodyModalLock();
+      }
     });
     $("#global-search-input").addEventListener("input", renderGlobalSearch);
     $("#global-search-type").addEventListener("change", renderGlobalSearch);
@@ -4956,16 +5029,20 @@
       searchModal.hidden = true;
       wbImportModal.hidden = true;
       $("#setting-auto-submit").checked = Boolean(state.settings.autoSubmitSingle);
-      const autoNextEl = $("#setting-auto-next-correct");
-      if (autoNextEl) autoNextEl.checked = state.settings.autoNextOnCorrect !== false;
+      updateAutoNextSettingUI();
       $("#setting-shuffle-options").checked = Boolean(state.settings.shuffleOptions);
       modal.hidden = false;
+      syncBodyModalLock();
     });
     $("#btn-close-modal").addEventListener("click", () => {
       modal.hidden = true;
+      syncBodyModalLock();
     });
     modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.hidden = true;
+      if (e.target === modal) {
+        modal.hidden = true;
+        syncBodyModalLock();
+      }
     });
 
     $("#btn-open-shortcut-modal").addEventListener("click", () => {
@@ -4974,12 +5051,17 @@
       searchModal.hidden = true;
       wbImportModal.hidden = true;
       shortcutModal.hidden = !shortcutModal.hidden;
+      syncBodyModalLock();
     });
     $("#btn-close-shortcut-modal").addEventListener("click", () => {
       shortcutModal.hidden = true;
+      syncBodyModalLock();
     });
     shortcutModal.addEventListener("click", (e) => {
-      if (e.target === shortcutModal) shortcutModal.hidden = true;
+      if (e.target === shortcutModal) {
+        shortcutModal.hidden = true;
+        syncBodyModalLock();
+      }
     });
 
     $("#setting-auto-submit").addEventListener("change", (e) => {
@@ -4993,7 +5075,41 @@
       autoNextSettingEl.addEventListener("change", (e) => {
         state.settings.autoNextOnCorrect = e.target.checked;
         if (!e.target.checked) clearAutoNextTimer(true);
+        updateAutoNextSettingUI();
         saveState();
+      });
+    }
+    const autoNextDelayEl = $("#setting-auto-next-delay");
+    if (autoNextDelayEl) {
+      const applyDelayVal = (raw) => {
+        const num = Number(raw);
+        if (!Number.isFinite(num)) return;
+        state.settings.autoNextDelaySec = Math.min(10, Math.max(0.5, Math.round(num * 2) / 2));
+        saveState();
+        updateAutoNextSettingUI();
+      };
+      autoNextDelayEl.addEventListener("change", (e) => applyDelayVal(e.target.value));
+      autoNextDelayEl.addEventListener("blur", (e) => applyDelayVal(e.target.value));
+    }
+    $$(".preset-chip[data-auto-delay]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.settings.autoNextDelaySec = Number(btn.dataset.autoDelay) || 2;
+        state.settings.autoNextOnCorrect = true;
+        saveState();
+        updateAutoNextSettingUI();
+      });
+    });
+    const autoNextCancelBtn = $("#btn-auto-next-cancel");
+    if (autoNextCancelBtn) {
+      autoNextCancelBtn.addEventListener("click", () => {
+        clearAutoNextTimer(true);
+        showToast("已暂不自动切换，看完可点「下一题」继续");
+      });
+    }
+    const autoNextNowBtn = $("#btn-auto-next-now");
+    if (autoNextNowBtn) {
+      autoNextNowBtn.addEventListener("click", () => {
+        advanceToNextQuestion();
       });
     }
 
@@ -5171,6 +5287,12 @@
           shortcutModal.hidden = true;
           modal.hidden = true;
           wbImportModal.hidden = true;
+          syncBodyModalLock();
+          return;
+        }
+        if (autoNextTimer) {
+          e.preventDefault();
+          clearAutoNextTimer(true);
         }
         return;
       }
@@ -6098,13 +6220,11 @@
         $("#search-modal").hidden = true;
         $("#wb-import-modal").hidden = true;
         $("#setting-auto-submit").checked = Boolean(state.settings.autoSubmitSingle);
-        const autoNextEl = $("#setting-auto-next-correct");
-        if (autoNextEl) autoNextEl.checked = state.settings.autoNextOnCorrect !== false;
+        updateAutoNextSettingUI();
         $("#setting-shuffle-options").checked = Boolean(state.settings.shuffleOptions);
         populateSyncModalFields();
         $("#data-modal").hidden = false;
-        const panel = $("#sync-panel");
-        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        syncBodyModalLock();
       });
     }
 
@@ -6178,6 +6298,8 @@
         syncCfg.token = "";
         syncCfg.lastSha = "";
         syncCfg.lastSyncAt = 0;
+        syncStateLabel = "idle";
+        syncLastError = "";
         saveSyncCfg();
         populateSyncModalFields();
         showToast("已清除本机保存的 GitHub Token");
@@ -6204,6 +6326,7 @@
     bindEvents();
     bindLockAndSyncEvents();
     renderPractice();
+    updateAutoNextSettingUI();
     populateSyncModalFields();
     appInitialized = true;
 

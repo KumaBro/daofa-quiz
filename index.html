@@ -6,14 +6,19 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="robots" content="noindex, nofollow" />
     <title>思想道德与法治 · 带记忆刷题本</title>
-    <link rel="stylesheet" href="styles.css?v=20261230-2" />
+    <link rel="stylesheet" href="styles.css?v=20270101-1" />
   </head>
   <body>
     <!-- 数字键盘访问锁 -->
     <div class="lock-screen" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
       <div class="lock-card">
         <div class="lock-brand">
-          <div class="lock-icon" aria-hidden="true">🔒</div>
+          <div class="lock-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </div>
           <h1 id="lock-title">道法刷题本</h1>
           <p class="lock-sub">请输入 6 位数字密码解锁</p>
         </div>
@@ -64,46 +69,20 @@
           </div>
 
           <nav class="nav-tabs" aria-label="主功能导航">
-            <button type="button" class="nav-tab is-active" data-view="practice">
-              刷题
-            </button>
-            <button type="button" class="nav-tab" data-view="wrongbook">
-              错题<span class="desktop-only">本</span>
-              <span class="badge-count" id="nav-wrong-badge">0</span>
-            </button>
-            <button type="button" class="nav-tab" data-view="anki">
-              闪卡
-              <span class="badge-count badge-anki" id="nav-anki-badge">0</span>
-            </button>
-            <button type="button" class="nav-tab" data-view="stats">
-              统计
-            </button>
-            <button type="button" class="nav-tab" data-view="bank">
-              题库
-            </button>
+            <button type="button" class="nav-tab is-active" data-view="practice">刷题</button>
+            <button type="button" class="nav-tab" data-view="wrongbook">错题<span class="desktop-only">本</span><span class="badge-count" id="nav-wrong-badge">0</span></button>
+            <button type="button" class="nav-tab" data-view="anki">闪卡<span class="badge-count badge-anki" id="nav-anki-badge">0</span></button>
+            <button type="button" class="nav-tab" data-view="stats">统计</button>
+            <button type="button" class="nav-tab" data-view="bank">题库</button>
           </nav>
 
           <div class="topbar-actions">
-            <button type="button" class="btn btn-ghost btn-sm sync-status-btn" id="btn-sync-status" title="查看或配置 GitHub 私有仓库云端同步">
-              <span class="sync-dot" aria-hidden="true"></span>
-              <span id="sync-status-label">本地记忆</span>
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-open-search-modal" title="快速搜索全部题目 (/ 或 Cmd+K)">
-              搜题 <kbd class="desktop-only">/</kbd>
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-open-shortcut-modal" title="查看快捷键 (?)">
-              快捷键 ?
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="切换浅色/深色主题 (T)">
-              深色
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-lock-app" title="锁定刷题本并返回密码键盘">
-              锁定
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-open-data-modal">
-              <span class="sync-dot mobile-only-dot" id="mobile-sync-dot" aria-hidden="true"></span>
-              <span class="desktop-only">数据与</span>设置
-            </button>
+            <button type="button" class="btn btn-ghost btn-sm sync-status-btn" id="btn-sync-status" title="查看或配置 GitHub 私有仓库云端同步"><span class="sync-dot" aria-hidden="true"></span><span id="sync-status-label">本地记忆</span></button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-open-search-modal" title="快速搜索全部题目 (/ 或 Cmd+K)">搜题<kbd class="desktop-only">/</kbd></button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-open-shortcut-modal" title="查看快捷键 (?)">?</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="切换浅色/深色主题 (T)">深色</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-lock-app" title="锁定刷题本并返回密码键盘">锁定</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-open-data-modal" title="记忆存储、备份与设置"><span class="sync-dot mobile-only-dot" id="mobile-sync-dot" aria-hidden="true"></span>设置</button>
           </div>
         </div>
       </header>
@@ -786,7 +765,7 @@
       <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-head">
           <h3 id="modal-title">记忆存储、备份与设置</h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-modal">关闭</button>
+          <button type="button" class="btn btn-outline btn-sm modal-close-btn" id="btn-close-modal" aria-label="关闭弹窗">✕ 关闭</button>
         </div>
 
         <div class="modal-body">
@@ -849,12 +828,29 @@
 
           <hr class="divider" />
 
-          <div class="setting-row">
-            <div>
-              <div class="setting-title">答对后自动 2 秒切下一题</div>
-              <div class="setting-desc">回答正确时自动倒计时 2 秒切换下一题；答错停留看解析，点笔记或展开详情会自动取消</div>
+          <div class="setting-row-stack">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">答对后自动切下一题</div>
+                <div class="setting-desc" id="setting-auto-next-desc">回答正确时弹出倒计时浮窗，2 秒后自动切换下一题；答错停留看解析。</div>
+              </div>
+              <input type="checkbox" id="setting-auto-next-correct" checked />
             </div>
-            <input type="checkbox" id="setting-auto-next-correct" checked />
+            <div class="auto-next-delay-row" id="auto-next-delay-row">
+              <span class="auto-next-delay-label">切换延迟</span>
+              <div class="auto-next-presets" role="group" aria-label="快捷秒数">
+                <button type="button" class="preset-chip" data-auto-delay="0.5">0.5s</button>
+                <button type="button" class="preset-chip" data-auto-delay="1">1s</button>
+                <button type="button" class="preset-chip" data-auto-delay="1.5">1.5s</button>
+                <button type="button" class="preset-chip" data-auto-delay="2">2s</button>
+                <button type="button" class="preset-chip" data-auto-delay="3">3s</button>
+                <button type="button" class="preset-chip" data-auto-delay="5">5s</button>
+              </div>
+              <label class="auto-next-custom">
+                <input type="number" id="setting-auto-next-delay" min="0.5" max="10" step="0.5" value="2" />
+                <span>秒</span>
+              </label>
+            </div>
           </div>
 
           <hr class="divider" />
@@ -912,7 +908,7 @@
       <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcut-modal-title">
         <div class="modal-head">
           <h3 id="shortcut-modal-title">键盘快捷键速查</h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-shortcut-modal">关闭</button>
+          <button type="button" class="btn btn-outline btn-sm modal-close-btn" id="btn-close-shortcut-modal" aria-label="关闭弹窗">✕ 关闭</button>
         </div>
 
         <div class="modal-body">
@@ -1010,7 +1006,7 @@
       <div class="modal-dialog search-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
         <div class="modal-head">
           <h3 id="search-modal-title">全题库快速搜题（共 546 条）</h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-search-modal">关闭</button>
+          <button type="button" class="btn btn-outline btn-sm modal-close-btn" id="btn-close-search-modal" aria-label="关闭弹窗">✕ 关闭</button>
         </div>
 
         <div class="search-modal-controls">
@@ -1051,7 +1047,7 @@
       <div class="modal-dialog wb-import-dialog" role="dialog" aria-modal="true" aria-labelledby="wb-import-title">
         <div class="modal-head">
           <h3 id="wb-import-title">从之前几次记录 / 备份导入错题</h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-wb-import">关闭</button>
+          <button type="button" class="btn btn-outline btn-sm modal-close-btn" id="btn-close-wb-import" aria-label="关闭弹窗">✕ 关闭</button>
         </div>
 
         <div class="modal-body">
@@ -1095,9 +1091,30 @@
       </div>
     </div>
 
+    <div class="auto-next-popup" id="auto-next-popup" role="status" aria-live="polite" hidden>
+      <div class="auto-next-popup-main">
+        <div class="auto-next-popup-info">
+          <span class="auto-next-check" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          <span class="auto-next-text">答对了，即将进入下一题</span>
+          <span class="auto-next-countdown" id="auto-next-countdown">2.0s</span>
+        </div>
+        <div class="auto-next-popup-actions">
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-auto-next-cancel">暂不切换</button>
+          <button type="button" class="btn btn-primary btn-xs" id="btn-auto-next-now">立即切换 →</button>
+        </div>
+      </div>
+      <div class="auto-next-bar-track" aria-hidden="true">
+        <div class="auto-next-bar-fill" id="auto-next-bar-fill"></div>
+      </div>
+    </div>
+
     <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-    <script src="data/questions.js?v=20261230-2"></script>
-    <script src="app.js?v=20261230-2"></script>
+    <script src="data/questions.js?v=20270101-1"></script>
+    <script src="app.js?v=20270101-1"></script>
   </body>
 </html>
