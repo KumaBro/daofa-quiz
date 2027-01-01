@@ -736,7 +736,7 @@
   function formatMergedBadgeHtml(q) {
     if (!Array.isArray(q.mergedSources) || q.mergedSources.length === 0) return "";
     const txt = q.mergedSources.join("、");
-    return `<span class="merged-badge" title="与原 ${escapeHtml(txt)} 完全重复，已自动合并保留本题">已合并重复 ${escapeHtml(txt)}</span>`;
+    return `<span class="merged-badge" title="与原 ${escapeHtml(txt)} 完全重复，已自动合并保留本题">已合并 ${q.mergedSources.length} 处重复</span>`;
   }
 
   function formatChoiceWithText(q, choiceStr) {
@@ -1362,56 +1362,66 @@
 
     const meta = getTypeMeta(q.type);
     const typeTag = $("#q-type-tag");
-    typeTag.textContent = meta.label;
+    typeTag.textContent = meta.short;
     typeTag.className = `q-type-tag ${meta.cls}`.trim();
 
-    $("#q-num-tag").textContent = `${meta.short} 第 ${q.num} 题`;
+    $("#q-num-tag").textContent = `第 ${q.num} 题`;
 
     const unitBadge = $("#q-unit-badge");
     if (unitBadge) {
       const u = UNIT_META[q.unit];
       unitBadge.hidden = !u;
       if (u) {
-        unitBadge.textContent = q.sourceLabel || u.short;
+        unitBadge.textContent = u.short;
         unitBadge.title = `${u.fullName} · ${q.sourceLabel || ""}`;
       }
     }
 
+    const sourceLine = $("#q-source-line");
+    const sourceText = $("#q-source-text");
     const mergedBadge = $("#q-merged-badge");
-    if (Array.isArray(q.mergedSources) && q.mergedSources.length > 0) {
-      mergedBadge.hidden = false;
-      mergedBadge.textContent = `已合并重复 ${q.mergedSources.join("、")}`;
-    } else {
-      mergedBadge.hidden = true;
+    const hasMerged = Array.isArray(q.mergedSources) && q.mergedSources.length > 0;
+    if (sourceText) {
+      sourceText.textContent = q.sourceLabel || "";
+    }
+    if (mergedBadge) {
+      if (hasMerged) {
+        mergedBadge.hidden = false;
+        mergedBadge.textContent = `已合并 ${q.mergedSources.length} 处重复`;
+        mergedBadge.title = `已自动合并重复来源：${q.mergedSources.join("、")}`;
+      } else {
+        mergedBadge.hidden = true;
+      }
+    }
+    if (sourceLine) {
+      sourceLine.hidden = !q.sourceLabel && !hasMerged;
     }
 
     const shuffleSuffix =
       !isReviewing && canShuffleQuestionOptions(q) && state.settings.shuffleOptions
-        ? " · 选项已打乱"
+        ? " · 打乱"
         : "";
     const posIdx = queue.indexOf(q.id);
     $("#q-queue-pos").textContent = isReviewing
-      ? "（历史回看）"
+      ? "历史回看"
       : singlePracticeMode
-        ? `（单题直达${shuffleSuffix}）`
+        ? `单题直达${shuffleSuffix}`
         : posIdx >= 0
-          ? `队列 ${posIdx + 1} / ${queue.length}${shuffleSuffix}`
+          ? `${posIdx + 1} / ${queue.length}${shuffleSuffix}`
           : shuffleSuffix
-            ? `（${shuffleSuffix.slice(3)}）`
+            ? shuffleSuffix.slice(3)
             : "";
 
     const histTag = $("#q-history-tag");
     histTag.classList.remove("has-wrong", "is-mastered");
     if (!rec || rec.attempts === 0) {
       histTag.textContent = "未刷";
+    } else if (rec.inWrongBook) {
+      histTag.textContent = `错 ${rec.wrongCount} 次`;
+      histTag.classList.add("has-wrong");
     } else {
-      const acc = formatPct(rec.correctCount, rec.attempts);
-      histTag.textContent = `已刷 ${rec.attempts} 次 · 错 ${rec.wrongCount} 次 · 准确率 ${acc}`;
-      if (rec.inWrongBook) {
-        histTag.classList.add("has-wrong");
-      } else {
-        histTag.classList.add("is-mastered");
-      }
+      histTag.textContent = `${rec.attempts}次 · ${formatPct(rec.correctCount, rec.attempts)}`;
+      histTag.classList.add("is-mastered");
     }
 
     $("#q-stem").textContent = q.stem;
@@ -4046,7 +4056,8 @@
     const mergedBadge = $("#anki-merged-badge");
     if (Array.isArray(q.mergedSources) && q.mergedSources.length > 0) {
       mergedBadge.hidden = false;
-      mergedBadge.textContent = `已合并重复 ${q.mergedSources.join("、")}`;
+      mergedBadge.textContent = `已合并 ${q.mergedSources.length} 处重复`;
+      mergedBadge.title = `已自动合并重复来源：${q.mergedSources.join("、")}`;
     } else {
       mergedBadge.hidden = true;
     }

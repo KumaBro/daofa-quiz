@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="robots" content="noindex, nofollow" />
     <title>思想道德与法治 · 带记忆刷题本</title>
-    <link rel="stylesheet" href="styles.css?v=20270101-3" />
+    <link rel="stylesheet" href="styles.css?v=20270101-4" />
   </head>
   <body>
     <!-- 数字键盘访问锁 -->
@@ -74,11 +74,17 @@
             <button type="button" class="nav-tab" data-view="anki">闪卡<span class="badge-count badge-anki" id="nav-anki-badge">0</span></button>
             <button type="button" class="nav-tab" data-view="stats">统计</button>
             <button type="button" class="nav-tab" data-view="bank">题库</button>
+            <button type="button" class="nav-tab nav-tab-search" id="btn-open-search-modal" title="快速搜索全部题目 (/ 或 Cmd+K)">
+              <svg class="nav-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              </svg>
+              <span>搜题</span>
+            </button>
           </nav>
 
           <div class="topbar-actions">
             <button type="button" class="btn btn-ghost btn-sm sync-status-btn" id="btn-sync-status" title="查看或配置 GitHub 私有仓库云端同步"><span class="sync-dot" aria-hidden="true"></span><span id="sync-status-label">本地记忆</span></button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-open-search-modal" title="快速搜索全部题目 (/ 或 Cmd+K)">搜题<kbd class="desktop-only">/</kbd></button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-open-shortcut-modal" title="查看快捷键 (?)">?</button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-theme-toggle" title="切换浅色/深色主题 (T)">深色</button>
             <button type="button" class="btn btn-ghost btn-sm" id="btn-lock-app" title="锁定刷题本并返回密码键盘">锁定</button>
@@ -187,13 +193,19 @@
 
               <div class="q-meta">
                 <div class="q-meta-left">
-                  <span class="q-type-tag" id="q-type-tag">单选题</span>
+                  <span class="q-type-tag" id="q-type-tag">单选</span>
                   <span class="q-num-tag" id="q-num-tag">第 1 题</span>
+                  <span class="q-meta-sep" aria-hidden="true">·</span>
                   <span class="unit-badge" id="q-unit-badge">绪论</span>
-                  <span class="merged-badge" id="q-merged-badge" hidden></span>
-                  <span class="q-queue-pos" id="q-queue-pos"></span>
                 </div>
-                <div class="q-history-tag" id="q-history-tag">未刷</div>
+                <div class="q-meta-right">
+                  <span class="q-queue-pos" id="q-queue-pos"></span>
+                  <div class="q-history-tag" id="q-history-tag">未刷</div>
+                </div>
+              </div>
+              <div class="q-source-line" id="q-source-line" hidden>
+                <span id="q-source-text"></span>
+                <span class="merged-badge" id="q-merged-badge" hidden></span>
               </div>
 
               <h2 class="q-stem" id="q-stem">加载题库中...</h2>
@@ -1114,7 +1126,7 @@
 
     <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-    <script src="data/questions.js?v=20270101-3"></script>
-    <script src="app.js?v=20270101-3"></script>
+    <script src="data/questions.js?v=20270101-4"></script>
+    <script src="app.js?v=20270101-4"></script>
   </body>
 </html>
