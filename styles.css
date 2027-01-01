@@ -3518,21 +3518,34 @@ mark.hl {
   }
 
   .auto-next-popup-main {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
-    padding: 9px 11px;
+    padding: 10px 12px;
   }
 
   .auto-next-popup-info {
-    flex: 1 1 auto;
+    width: 100%;
+    justify-content: space-between;
   }
 
   .auto-next-text {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
+    flex: 1 1 auto;
   }
 
   .auto-next-popup-actions {
-    margin-left: auto;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .auto-next-popup-actions .btn {
+    width: 100%;
+    padding: 6px 10px;
+    font-size: 0.8rem;
   }
 
   @keyframes auto-next-pop-in {
