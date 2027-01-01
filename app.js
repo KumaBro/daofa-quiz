@@ -1331,6 +1331,8 @@
 
     if (!isReviewing && (!currentQid || !QUESTION_MAP.has(currentQid))) {
       card.hidden = true;
+      card.classList.remove("is-split");
+      card.closest(".practice-stage")?.classList.remove("is-split");
       empty.hidden = false;
       const mobileDock = $("#mobile-practice-dock");
       if (mobileDock) mobileDock.hidden = true;
@@ -1708,6 +1710,8 @@
         : lastTurnResult;
       renderFeedback(q, turnRes, isReviewing, canGoPrev, displayOptions);
     }
+    card.classList.toggle("is-split", showResultNow);
+    card.closest(".practice-stage")?.classList.toggle("is-split", showResultNow);
     renderMobilePracticeDock(q, showResultNow, turnRes, isReviewing, canGoPrev, displayOptions);
   }
 
@@ -4019,6 +4023,8 @@
       ankiRevealed = false;
       ankiGuessChoice = null;
       cardEl.hidden = true;
+      cardEl.classList.remove("is-split");
+      cardEl.closest(".anki-stage")?.classList.remove("is-split");
       emptyEl.hidden = false;
       renderAnkiEmptyState(info, now);
       return;
@@ -4171,6 +4177,8 @@
 
     $("#anki-reveal-row").hidden = ankiRevealed;
     const backEl = $("#anki-back");
+    cardEl.classList.toggle("is-split", ankiRevealed);
+    cardEl.closest(".anki-stage")?.classList.toggle("is-split", ankiRevealed);
     if (!ankiRevealed) {
       backEl.hidden = true;
       return;

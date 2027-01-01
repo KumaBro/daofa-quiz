@@ -416,7 +416,7 @@ textarea {
 
 /* 主体容器 */
 .main-content {
-  max-width: 1120px;
+  max-width: 1220px;
   width: 100%;
   margin: 0 auto;
   padding: 20px 18px 48px;
@@ -550,6 +550,85 @@ textarea {
 .practice-stage {
   max-width: 780px;
   margin: 0 auto;
+  transition: max-width 0.22s ease;
+}
+
+.anki-stage {
+  transition: max-width 0.22s ease;
+}
+
+.question-main-col,
+.anki-main-col {
+  min-width: 0;
+}
+
+@media (min-width: 1080px) {
+  .practice-stage.is-split,
+  .anki-stage.is-split {
+    max-width: min(1160px, calc(100vw - 48px));
+  }
+
+  #question-card.is-split,
+  #anki-card.is-split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  #question-card.is-split #feedback-panel,
+  #anki-card.is-split #anki-back {
+    margin-top: 0;
+    padding-top: 0;
+    padding-left: 24px;
+    border-top: none;
+    border-left: 1px solid var(--border);
+    min-width: 0;
+  }
+
+  #question-card.is-split .answer-compare {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  #question-card.is-split .feedback-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 0.92rem;
+  }
+
+  #question-card.is-split .feedback-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  #question-card.is-split .feedback-actions-left,
+  #question-card.is-split .feedback-actions-right {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #question-card.is-split .feedback-actions-left .btn {
+    flex: 1;
+  }
+
+  #question-card.is-split #btn-next-question {
+    width: 100%;
+  }
+
+  #anki-card.is-split .anki-rating-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #anki-card.is-split .anki-back-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
 }
 
 .question-card,
